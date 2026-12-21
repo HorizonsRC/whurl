@@ -136,15 +136,28 @@ class HilltopClient:
         
         ``parser`` is a ``from_xml`` classmethod. Errors it raises know the
         response text but not the URL, so the URL is attached here. A body
-        that is not XML at all is turned into a HilltopParseError, so a 
-        caller only ever needs to catch HilltopError.
+        that is not XML, or XML the models cannot be built from, is turned into
+        a HilltopParseError, so a caller only ever needs to catch HilltopError.
         """
         url = request.gen_url()
         try:
             return parser(response.text)
         except HilltopError as e:
             e.attach_url(url)
+            if isinstance(e, HilltopParseError) and e.raw_response is None:
+                e.raw_response = response.text
             raise
+        except (KeyError, TypeError, ValueError) as e:
+            # The XML parsed, but the model could not be build from it (pydantic's
+            # ValidationError is a ValueError). Keep the original as the cause.
+            # The raw response goes on the error, not in its message: it can be
+            # very long.
+            error = HilltopParseError(
+                f" The response could not be read: {type(e).__name__}: {e}",
+                raw_response=response.text,
+            )
+            error.attach_url(url)
+            raise error from e
         except ExpatError as e:
             raise HilltopParseError(
                 f"Response is not valid XML: {e}",

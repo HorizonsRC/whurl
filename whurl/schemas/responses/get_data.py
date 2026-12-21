@@ -124,6 +124,30 @@ class GetDataResponse(ModelReprMixin, BaseModel):
                         divisor[item.item_name] = item.divisor
                 self.timeseries.rename(columns=mapping, inplace=True)
 
+                # Every item ItemInfo describes must be in the entries. If not,
+                # say so, rather than let the lookup below fail with a KeyError.
+                missing = [
+                    item.item_name
+                    for item in self.item_info or []
+                    if item.item_name not in self.timeseries.columns
+                ]
+                if missing and len(self.timeseries.columns) == 0:
+                    raise HilltopParseError(
+                        f"The <Data> block has no entries, but ItemInfo "
+                        f"describes {missing}."
+                    )
+                if missing:
+                    expected = [
+                        f"I{item.item_number}"
+                        for item in self.item_info
+                        if item.item_name in missing
+                    ]
+                    raise HilltopParseError(
+                        f"ItemInfo describes {missing}, but the entries have no "
+                        f"matching column (expected {expected}). The entries "
+                        f"carry: {list(self.timeseries.columns)}."
+                    )
+
                 # Apply formatting and divisors
                 for col, fmt in formatter.items():
                     if fmt == "I":
