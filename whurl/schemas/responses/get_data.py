@@ -419,6 +419,18 @@ class GetDataResponse(ModelReprMixin, BaseModel):
     measurements: list[Measurement] = Field(alias="Measurement", default_factory=list)
     error: str | None = Field(alias="Error", default=None)
     request: GetDataRequest | None = Field(default=None, exclude=True)
+    _raw_xml: str | None = PrivateAttr(default=None)
+
+    @property
+    def raw_xml(self) -> str | None:
+        """The XML this response was parsed from, exactly as it was recieved.
+        
+        ``None`` for a response that was not made by ``from_xml``. It is the
+        original text, not a rewrite: ``<Gap/>`` elements, which parsing turns
+        into empty entries, are still there, and ``to_xml()`` does not change
+        it. It is not part of ``to_dict()`` or the printed form.
+        """
+        return self._raw_xml
 
     @field_validator("measurements", mode="before")
     def validate_measurements(cls, value: dict | list) -> list[Measurement]:
@@ -519,7 +531,9 @@ class GetDataResponse(ModelReprMixin, BaseModel):
                 f"Hilltop GetData error: {data['Error']}",
                 raw_response=xml_str,
             )
-        return cls(**data)
+        response = cls(**data)
+        response._raw_xml = xml_str
+        return response
 
 
 def pre_parse_hilltop_xml(xml_str: str) -> str:
