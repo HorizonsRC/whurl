@@ -140,7 +140,7 @@ class StatusResponse(HilltopResponse):
 
         if "HilltopServer" not in response:
             raise HilltopParseError(
-                "Invalid Hilltop server response", raw_response=xml_str
+                "Invalid Hilltop server response", raw_xml=xml_str
             )
 
         data = response["HilltopServer"]

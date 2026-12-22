@@ -56,7 +56,7 @@ class CollectionListResponse(HilltopResponse):
 
         if "HilltopProject" not in response:
             raise HilltopParseError(
-                "Unexpected Hilltop XML response.", raw_response=xml_str
+                "Unexpected Hilltop XML response.", raw_xml=xml_str
             )
         data = response["HilltopProject"]
 

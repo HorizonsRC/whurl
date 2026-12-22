@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from whurl.client import HilltopClient
-from whurl.exceptions import HilltopError, HilltopParseError
+from whurl.exceptions import HilltopError, HilltopParseError, HilltopResponseError
 from whurl.schemas.responses import (
     CollectionListResponse,
     GetDataResponse,
@@ -98,7 +98,7 @@ class TestRawXml:
         assert "raw_xml" not in str(result.to_dict())
         assert "<Agency>" not in repr(result)
 
-        
+
 class TestEveryResponseKeepsItsXml:
     """The same attribute, on every response model."""
 
@@ -136,21 +136,61 @@ class TestEveryResponseKeepsItsXml:
             assert getattr(client, method)().raw_xml == text
 
 
-class TestErrorsHaveItToo:
+class TestsErrorsHaveItToo:
     """Errors carry the text of the response that caused them."""
 
-    def test_an_error_with_a_response_calls_it_raw_xml_as_well(self):
-        """``raw_xml`` is the same text as the older ``raw_response``."""
-        error = HilltopParseError("could not read", raw_response="<Hilltop/>")
+    def test_an_error_keeps_the_text_it_was_given(self):
+        """The attribute holds what the constructor was given."""
+        error = HilltopParseError("could not read", raw_xml="<Hilltop/>")
         assert error.raw_xml == "<Hilltop/>"
-        assert error.raw_xml == error.raw_response
 
     def test_an_error_with_no_response_has_none(self):
         """The base error has no response, and says so instead of failing."""
         assert HilltopError("nothing to see").raw_xml is None
 
+    def test_the_old_name_is_gone(self):
+        """``raw_response`` was renamed, not aliased: nothing answers to it."""
+        error = HilltopParseError("could not read", raw_xml="<Hilltop/>")
+        assert not hasattr(error, "raw_response")
+        with pytest.raises(TypeError):
+            HilltopParseError("could not read", raw_response="<Hilltop/>")
+
     def test_a_status_parse_error_keeps_the_text_not_the_parsed_dict(self):
-        """It used to pass the dict made from the text as ``raw_response``."""
+        """It used to pass the dict made from the text as the raw response."""
         with pytest.raises(HilltopParseError) as error:
             StatusResponse.from_xml("<NotHilltop/>")
-        assert error.value.raw_response == "<NotHilltop/>"
+        assert error.value.raw_xml == "<NotHilltop/>"
+
+    @pytest.mark.parametrize(
+        "method, sample",
+        [
+            ("get_site_list", "site_list/error_response.xml"),
+            ("get_measurement_list", "measurement_list/error_response.xml"),
+        ],
+    )
+    def test_a_server_error_document_comes_out_with_its_text(
+        self, httpx_mock, method, sample
+    ):
+        """The client fills in the text for errors the parser could not.
+
+        The models raise these from a validator, where the XML is out of sight.
+        """
+        text = (MOCKED / sample).read_text()
+        httpx_mock.add_response(text=text)
+        with HilltopClient(
+            base_url="http://example.com", hts_endpoint="foo.hts"
+        ) as client:
+            with pytest.raises(HilltopResponseError) as error:
+                getattr(client, method)()
+        assert error.value.raw_xml == text
+
+    def test_an_invalid_time_is_not_passed_off_as_xml(self):
+        """The bad value is in the message. It used to be the 'raw response'."""
+        bad = (
+            (MOCKED / "time_range/response.xml")
+            .read_text()
+            .replace("2023-01-01T00:00:00+12:00", "not a time")
+        )
+        with pytest.raises(HilltopResponseError, match="not a time") as error:
+            TimeRangeResponse.from_xml(bad)
+        assert error.value.raw_xml is None

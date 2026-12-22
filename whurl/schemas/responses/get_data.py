@@ -450,7 +450,6 @@ class GetDataResponse(HilltopResponse):
         if self.error is not None:
             raise HilltopResponseError(
                 f"Hilltop MeasurementList error: {self.error}",
-                raw_response=self.model_dump(exclude_unset=True, by_alias=True),
             )
         return self
 
@@ -510,25 +509,25 @@ class GetDataResponse(HilltopResponse):
             if "Error" in data:
                 raise HilltopResponseError(
                     f"Hilltop GetData error: {data['Error']}",
-                    raw_response=xml_str,
+                    raw_xml=xml_str,
                 )
             else:
                 # This is a Hilltop error response, not a GetData response
                 raise HilltopParseError(
                     "Unexpected Hilltop XML response.",
-                    raw_response=xml_str,
+                    raw_xml=xml_str,
                 )
         if "Hilltop" not in response:
             raise HilltopParseError(
                 "Unexpected Hilltop XML response.",
-                raw_response=xml_str,
+                raw_xml=xml_str,
             )
         data = response["Hilltop"]
 
         if "Error" in data:
             raise HilltopResponseError(
                 f"Hilltop GetData error: {data['Error']}",
-                raw_response=xml_str,
+                raw_xml=xml_str,
             )
         return cls(**data)._with_raw_xml(xml_str)
 

@@ -34,9 +34,7 @@ class TimeRangeResponse(HilltopResponse):
             dt = dt.replace(tzinfo=None)  # Convert to naive datetime
             return dt
         except ValueError as e:
-            raise HilltopResponseError(
-                f"Invalid time format: {value}", raw_response=value
-            ) from e
+            raise HilltopResponseError(f"Invalid time format: {value}") from e
 
     @classmethod
     def from_xml(cls, xml_str: str) -> "MeasurementListResponse":
@@ -45,7 +43,7 @@ class TimeRangeResponse(HilltopResponse):
 
         if "HilltopServer" not in response:
             raise HilltopParseError(
-                "Unexpected Hilltop XML response.", raw_response=xml_str
+                "Unexpected Hilltop XML response.", raw_xml=xml_str
             )
         data = response["HilltopServer"]
 

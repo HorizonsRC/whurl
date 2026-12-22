@@ -133,7 +133,7 @@ class TestRequestUrlOnErrors:
             call_get_data(client)
 
         assert caught.value.url == expected_get_data_url()
-        assert caught.value.raw_response == "this is not xml at all"
+        assert caught.value.raw_xml == "this is not xml at all"
 
     def test_every_failure_is_a_hilltop_error(self, client, httpx_mock):
         # One except clause in the caller should be enough.

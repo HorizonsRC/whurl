@@ -48,12 +48,12 @@ class SiteInfoResponse(HilltopResponse):
             response = xmltodict.parse(sanitise_xml_attributes(xml_str))
         except ExpatError as e:
             raise HilltopParseError(
-                "Failed to parse XML response", raw_response=xml_str
+                "Failed to parse XML response", raw_xml=xml_str
             ) from e
 
         if "HilltopServer" not in response:
             raise HilltopParseError(
-                "Unexpected HilltopServer response format", raw_response=xml_str
+                "Unexpected HilltopServer response format", raw_xml=xml_str
             )
         data = response["HilltopServer"]
 

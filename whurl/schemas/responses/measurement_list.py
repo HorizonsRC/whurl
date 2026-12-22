@@ -109,7 +109,6 @@ class MeasurementListResponse(HilltopResponse):
         if self.error is not None:
             raise HilltopResponseError(
                 f"Hilltop MeasurementList error: {self.error}",
-                raw_response=self.model_dump(exclude_unset=True, by_alias=True),
             )
         return self
 
@@ -148,7 +147,7 @@ class MeasurementListResponse(HilltopResponse):
 
         if "HilltopServer" not in response:
             raise HilltopParseError(
-                "Unexpected Hilltop XML response.", raw_response=xml_str
+                "Unexpected Hilltop XML response.", raw_xml=xml_str
             )
         data = response["HilltopServer"]
 
