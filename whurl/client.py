@@ -128,7 +128,7 @@ class HilltopClient:
             raise HilltopResponseError(
                 f"HTTP error occurred: {e.response.status_code} - {e.response.text}",
                 url=str(e.request.url),
-                raw_response=e.response.text,
+                raw_xml=e.response.text,
             ) from e
 
     def _parse(self, parser, response: httpx.Response, request):
@@ -144,17 +144,20 @@ class HilltopClient:
             return parser(response.text)
         except HilltopError as e:
             e.attach_url(url)
-            if isinstance(e, HilltopParseError) and e.raw_response is None:
-                e.raw_response = response.text
+            if (
+                isinstance(e, (HilltopParseError, HilltopResponseError))
+                and e.raw_xml is None
+            ):
+                e.raw_xml = response.text
             raise
         except (KeyError, TypeError, ValueError) as e:
-            # The XML parsed, but the model could not be build from it (pydantic's
+            # The XML parsed, but the model could not be built from it (pydantic's
             # ValidationError is a ValueError). Keep the original as the cause.
-            # The raw response goes on the error, not in its message: it can be
-            # very long.
+            # The raw XML goes on the error, not in its message: it can be very
+            # long.
             error = HilltopParseError(
-                f" The response could not be read: {type(e).__name__}: {e}",
-                raw_response=response.text,
+                f"The response could not be read: {type(e).__name__}: {e}",
+                raw_xml=response.text,
             )
             error.attach_url(url)
             raise error from e
@@ -162,7 +165,7 @@ class HilltopClient:
             raise HilltopParseError(
                 f"Response is not valid XML: {e}",
                 url=url,
-                raw_response=response.text,
+                raw_xml=response.text,
             ) from e
     
     def get_collection_list(self, **kwargs) -> CollectionListResponse:

@@ -21,6 +21,13 @@ class HilltopError(Exception):
         self.message = message
         super().__init__(message)
 
+    raw_xml: str | None = None
+    """The body of the response that caused this error, normally XML.
+
+    ``None`` when no response is involved. Errors about a response set it, and
+    the client fills it in when a parser did not know the text.
+    """
+
     def attach_url(self, url: str) -> None:
         """Record the request URL on an error raised without one.
 
@@ -76,24 +83,24 @@ class HilltopResponseError(HilltopError):
         Human-readable error message describing the HTTP error.
     url : str, optional
         The URL that caused the error, if available.
-    raw_response : str, optional
-        The raw response content from the server.
+    raw_xml : str, optional
+        The body of the response from the server, normally XML.
 
     Attributes
     ----------
     url : str or None
         The URL that caused the error.
-    raw_response : str or None
-        The raw response content from the server.
+    raw_xml : str or None
+        The body of the response from the server, normally XML.
     """
 
     def __init__(
         self,
         message: str,
         url: str | None = None,
-        raw_response: str | None = None,
+        raw_xml: str | None = None,
     ):
-        self.raw_response = raw_response
+        self.raw_xml = raw_xml
         self.url = url
 
         # If we know the url, include it in the message
@@ -114,29 +121,29 @@ class HilltopParseError(HilltopError):
         Human-readable error message describing the parsing failure.
     url : str, optional
         The URL that generated the unparseable response, if available.
-    raw_response : str, optional
-        The raw response content that could not be parsed.
+    raw_xml : str, optional
+        The response content that could not be parsed.
 
     Attributes
     ----------
     url : str or None
         The URL that generated the unparseable response.
-    raw_response : str or None
-        The raw response content that could not be parsed.
+    raw_xml : str or None
+        The response content that could not be parsed.
     """
 
     def __init__(
         self,
         message: str,
         url: str | None = None,
-        raw_response: str | None = None,
+        raw_xml: str | None = None,
     ):
-        self.raw_response = raw_response
+        self.raw_xml = raw_xml
         self.url = url
 
         # If we know the url, include it in the message
         if url:
-            message = f"{message} [URL: {url}], Raw response: {raw_response}"
+            message = f"{message} [URL: {url}], Raw XML: {raw_xml}"
         super().__init__(f"Parse error: {message}")
 
 

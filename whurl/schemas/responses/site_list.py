@@ -8,10 +8,11 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from whurl.exceptions import HilltopParseError, HilltopResponseError
 from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import SiteListRequest
 
 
-class SiteListResponse(ModelReprMixin, BaseModel):
+class SiteListResponse(HilltopResponse):
     """Top-level Hilltop SiteList response model."""
 
     class Site(ModelReprMixin, BaseModel):
@@ -40,7 +41,6 @@ class SiteListResponse(ModelReprMixin, BaseModel):
         if self.error is not None:
             raise HilltopResponseError(
                 f"Hilltop SiteList error: {self.error}",
-                raw_response=self.model_dump(exclude_unset=True, by_alias=True),
             )
         return self
 
@@ -68,7 +68,7 @@ class SiteListResponse(ModelReprMixin, BaseModel):
         if "HilltopServer" not in response:
             raise HilltopParseError(
                 "Unexpected Hilltop XML response.",
-                raw_response=xml_str,
+                raw_xml=xml_str,
             )
 
         data = response["HilltopServer"]
@@ -77,4 +77,4 @@ class SiteListResponse(ModelReprMixin, BaseModel):
             if not isinstance(data["Site"], list):
                 data["Site"] = [data["Site"]]
 
-        return cls(**data)
+        return cls(**data)._with_raw_xml(xml_str)

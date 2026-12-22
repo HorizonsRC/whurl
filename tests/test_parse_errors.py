@@ -89,15 +89,15 @@ class TestUnreadableResponses:
         with pytest.raises(HilltopParseError, match="no entries"):
             get_data(httpx_mock, EMPTY_DATA_XML)
 
-    def test_the_error_knows_its_url_and_keeps_the_raw_response(self, httpx_mock):
+    def test_the_error_knows_its_url_and_keeps_the_raw_xml(self, httpx_mock):
         """The URL is in the message, and the whole body is on the error."""
         with pytest.raises(HilltopParseError) as error:
             get_data(httpx_mock, WQ_XML)
         assert "[URL: http://example.com/foo.hts" in str(error.value)
-        assert error.value.raw_response == WQ_XML
+        assert error.value.raw_xml == WQ_XML
 
     @pytest.mark.parametrize("xml", [WQ_XML, NO_SITE_NAME_XML])
-    def test_the_raw_response_is_not_in_the_message(self, httpx_mock, xml):
+    def test_the_raw_xml_is_not_in_the_message(self, httpx_mock, xml):
         """A real response can be very long, so it must not be inlined."""
         with pytest.raises(HilltopParseError) as error:
             get_data(httpx_mock, xml)
@@ -108,7 +108,7 @@ class TestUnreadableResponses:
         with pytest.raises(HilltopParseError) as error:
             get_data(httpx_mock, NO_SITE_NAME_XML)
         assert isinstance(error.value.__cause__, ValidationError)
-        assert error.value.raw_response == NO_SITE_NAME_XML
+        assert error.value.raw_xml == NO_SITE_NAME_XML
         assert "[URL: " in str(error.value)
 
     def test_a_server_error_is_still_a_response_error(self, httpx_mock):

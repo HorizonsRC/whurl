@@ -4,10 +4,11 @@ import xmltodict
 from pydantic import BaseModel, Field, field_validator
 
 from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import CollectionListRequest
 
 
-class CollectionListResponse(ModelReprMixin, BaseModel):
+class CollectionListResponse(HilltopResponse):
     """Top-level Hilltop CollectionList response model."""
 
     class Collection(ModelReprMixin, BaseModel):
@@ -55,7 +56,7 @@ class CollectionListResponse(ModelReprMixin, BaseModel):
 
         if "HilltopProject" not in response:
             raise HilltopParseError(
-                "Unexpected Hilltop XML response.", raw_response=xml_str
+                "Unexpected Hilltop XML response.", raw_xml=xml_str
             )
         data = response["HilltopProject"]
 
@@ -63,4 +64,4 @@ class CollectionListResponse(ModelReprMixin, BaseModel):
             if not isinstance(data["Collection"], list):
                 data["Collection"] = [data["Collection"]]
 
-        return cls(**data)
+        return cls(**data)._with_raw_xml(xml_str)

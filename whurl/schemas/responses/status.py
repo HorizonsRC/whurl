@@ -11,10 +11,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from whurl.exceptions import HilltopParseError
 from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import StatusRequest
 
 
-class StatusResponse(ModelReprMixin, BaseModel):
+class StatusResponse(HilltopResponse):
     """Represents the status response from a Hilltop server.
 
     This model contains information about the server's current state,
@@ -139,7 +140,7 @@ class StatusResponse(ModelReprMixin, BaseModel):
 
         if "HilltopServer" not in response:
             raise HilltopParseError(
-                "Invalid Hilltop server response", raw_response=response
+                "Invalid Hilltop server response", raw_xml=xml_str
             )
 
         data = response["HilltopServer"]
@@ -149,4 +150,4 @@ class StatusResponse(ModelReprMixin, BaseModel):
             if not isinstance(data["DataFile"], list):
                 data["DataFile"] = [data["DataFile"]]
 
-        return cls(**data)
+        return cls(**data)._with_raw_xml(xml_str)

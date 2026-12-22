@@ -10,13 +10,13 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    PrivateAttr,
     field_validator,
     model_validator,
 )
 
 from whurl.exceptions import HilltopParseError, HilltopResponseError
 from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import GetDataRequest
 from whurl.utils import MOWSECS_OFFSET
 import re
@@ -46,7 +46,7 @@ class DataType(ModelReprMixin, BaseModel):
         return self.model_dump(exclude_unset=True, by_alias=True)
 
 
-class GetDataResponse(ModelReprMixin, BaseModel):
+class GetDataResponse(HilltopResponse):
     """Top-level Hilltop GetData response model."""
 
     class Measurement(ModelReprMixin, BaseModel):
@@ -420,6 +420,17 @@ class GetDataResponse(ModelReprMixin, BaseModel):
     error: str | None = Field(alias="Error", default=None)
     request: GetDataRequest | None = Field(default=None, exclude=True)
 
+    @property
+    def raw_xml(self) -> str | None:
+        """The XML this response was parsed from, exactly as it was recieved.
+        
+        ``None`` for a response that was not made by ``from_xml``. It is the
+        original text, not a rewrite: ``<Gap/>`` elements, which parsing turns
+        into empty entries, are still there, and ``to_xml()`` does not change
+        it. It is not part of ``to_dict()`` or the printed form.
+        """
+        return self._raw_xml
+
     @field_validator("measurements", mode="before")
     def validate_measurements(cls, value: dict | list) -> list[Measurement]:
         """Ensure measurements is a list, even when there is only one."""
@@ -439,7 +450,6 @@ class GetDataResponse(ModelReprMixin, BaseModel):
         if self.error is not None:
             raise HilltopResponseError(
                 f"Hilltop MeasurementList error: {self.error}",
-                raw_response=self.model_dump(exclude_unset=True, by_alias=True),
             )
         return self
 
@@ -499,27 +509,27 @@ class GetDataResponse(ModelReprMixin, BaseModel):
             if "Error" in data:
                 raise HilltopResponseError(
                     f"Hilltop GetData error: {data['Error']}",
-                    raw_response=xml_str,
+                    raw_xml=xml_str,
                 )
             else:
                 # This is a Hilltop error response, not a GetData response
                 raise HilltopParseError(
                     "Unexpected Hilltop XML response.",
-                    raw_response=xml_str,
+                    raw_xml=xml_str,
                 )
         if "Hilltop" not in response:
             raise HilltopParseError(
                 "Unexpected Hilltop XML response.",
-                raw_response=xml_str,
+                raw_xml=xml_str,
             )
         data = response["Hilltop"]
 
         if "Error" in data:
             raise HilltopResponseError(
                 f"Hilltop GetData error: {data['Error']}",
-                raw_response=xml_str,
+                raw_xml=xml_str,
             )
-        return cls(**data)
+        return cls(**data)._with_raw_xml(xml_str)
 
 
 def pre_parse_hilltop_xml(xml_str: str) -> str:
