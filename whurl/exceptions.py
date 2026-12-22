@@ -21,6 +21,14 @@ class HilltopError(Exception):
         self.message = message
         super().__init__(message)
 
+    @property
+    def raw_xml(self) -> str | None:
+        """The XML of the response that caused this error, if there was one.
+        
+        The same text as ``raw_response``, under the name responses use.
+        """
+        return getattr(self, "raw_response", None)
+
     def attach_url(self, url: str) -> None:
         """Record the request URL on an error raised without one.
 

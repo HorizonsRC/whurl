@@ -10,13 +10,13 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    PrivateAttr,
     field_validator,
     model_validator,
 )
 
 from whurl.exceptions import HilltopParseError, HilltopResponseError
 from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import GetDataRequest
 from whurl.utils import MOWSECS_OFFSET
 import re
@@ -46,7 +46,7 @@ class DataType(ModelReprMixin, BaseModel):
         return self.model_dump(exclude_unset=True, by_alias=True)
 
 
-class GetDataResponse(ModelReprMixin, BaseModel):
+class GetDataResponse(HilltopResponse):
     """Top-level Hilltop GetData response model."""
 
     class Measurement(ModelReprMixin, BaseModel):
@@ -419,7 +419,6 @@ class GetDataResponse(ModelReprMixin, BaseModel):
     measurements: list[Measurement] = Field(alias="Measurement", default_factory=list)
     error: str | None = Field(alias="Error", default=None)
     request: GetDataRequest | None = Field(default=None, exclude=True)
-    _raw_xml: str | None = PrivateAttr(default=None)
 
     @property
     def raw_xml(self) -> str | None:
@@ -531,9 +530,7 @@ class GetDataResponse(ModelReprMixin, BaseModel):
                 f"Hilltop GetData error: {data['Error']}",
                 raw_response=xml_str,
             )
-        response = cls(**data)
-        response._raw_xml = xml_str
-        return response
+        return cls(**data)._with_raw_xml(xml_str)
 
 
 def pre_parse_hilltop_xml(xml_str: str) -> str:

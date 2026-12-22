@@ -12,10 +12,11 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from whurl.exceptions import (HilltopParseError, HilltopRequestError,
                               HilltopResponseError)
 from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import MeasurementListRequest
 
 
-class MeasurementListResponse(ModelReprMixin, BaseModel):
+class MeasurementListResponse(HilltopResponse):
     """Top-level Hilltop MeasurementList response model."""
 
     class DataSource(ModelReprMixin, BaseModel):
@@ -159,4 +160,4 @@ class MeasurementListResponse(ModelReprMixin, BaseModel):
             if not isinstance(data["Measurement"], list):
                 data["Measurement"] = [data["Measurement"]]
                  
-        return cls(**data)
+        return cls(**data)._with_raw_xml(xml_str)

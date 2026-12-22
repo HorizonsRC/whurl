@@ -4,14 +4,14 @@ from datetime import datetime
 
 import httpx
 import xmltodict
-from pydantic import BaseModel, Field, field_validator
+from pydantic import Field, field_validator
 
 from whurl.exceptions import HilltopParseError, HilltopResponseError
-from whurl.schemas.mixins import ModelReprMixin
+from whurl.schemas.responses.base import HilltopResponse
 from whurl.schemas.requests import TimeRangeRequest
 
 
-class TimeRangeResponse(ModelReprMixin, BaseModel):
+class TimeRangeResponse(HilltopResponse):
     """Hilltop TimeRange response model."""
 
     agency: str = Field(alias="Agency")
@@ -49,4 +49,4 @@ class TimeRangeResponse(ModelReprMixin, BaseModel):
             )
         data = response["HilltopServer"]
 
-        return cls(**data)
+        return cls(**data)._with_raw_xml(xml_str)
